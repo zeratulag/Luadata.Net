@@ -38,6 +38,11 @@ namespace Luadata.Net
             return DeserializeMany(text)[0];
         }
 
+        /// <summary>校验完整文档，将第一个顶层值绑定为指定类型。</summary>
+        /// <exception cref="LuaDataParseException">Lua 数据语法错误。</exception>
+        /// <exception cref="LuaDataBindingException">值无法绑定到目标类型。</exception>
+        public static T Deserialize<T>(string text) => LuaBinder.Bind<T>(Deserialize(text));
+
         /// <summary>按出现顺序返回所有顶层值，保留 nil 的位置。</summary>
         /// <exception cref="LuaDataParseException">输入不符合支持的 Lua 数据语法。</exception>
         public static object[] DeserializeMany(string text)
@@ -51,6 +56,11 @@ namespace Luadata.Net
         {
             return ReadMany(path, encoding)[0];
         }
+
+        /// <summary>读取并校验整个文件，将第一个顶层值绑定为指定类型。默认使用严格 UTF-8。</summary>
+        /// <exception cref="LuaDataParseException">Lua 数据语法错误。</exception>
+        /// <exception cref="LuaDataBindingException">值无法绑定到目标类型。</exception>
+        public static T Read<T>(string path, Encoding encoding = null) => LuaBinder.Bind<T>(Read(path, encoding));
 
         /// <summary>读取文件中的全部顶层值。默认使用严格 UTF-8。</summary>
         public static object[] ReadMany(string path, Encoding encoding = null)

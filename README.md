@@ -4,7 +4,7 @@
 
 > **开发中 · 尚未发布到 NuGet**
 >
-> 已实现字符串和文件读写。强类型读取仍在规划中，发布前还需完成宿主集成验收。详见 [PRD.md](https://github.com/zeratulag/Luadata.Net/blob/main/docs/PRD.md)。
+> 已实现字符串和文件读写，以及 `Deserialize<T>` 和 `Read<T>` 强类型读取。发布前还需完成宿主集成验收。详见 [PRD.md](https://github.com/zeratulag/Luadata.Net/blob/main/docs/PRD.md)。
 
 ## 从源码使用
 
@@ -126,9 +126,9 @@ catch (LuaDataParseException ex)
 
 缺少右括号、缺少分隔符、字符串未结束或存在多余内容时，解析会失败。行号和列号从 1 开始。文件访问异常由调用方单独处理。
 
-## 后续计划 · 直接读取为 T
+## 直接读取为 T
 
-下一阶段计划增加 `Deserialize<T>` 和 `Read<T>`，让调用方直接使用自己的 C# 类型。下面的示例沿用开头的 `scene.lua`，这些重载不在 1.0 范围内。
+使用 `Deserialize<T>` 从字符串读取，或使用 `Read<T>` 从文件读取。下面的示例沿用开头的 `scene.lua`。
 
 ```csharp
 using System;
@@ -159,7 +159,13 @@ public static class Example
 }
 ```
 
-计划支持嵌套对象、数组、列表、字典和可空值类型。属性名优先精确匹配，再尝试忽略大小写。类型不符时，错误会指出具体位置，例如 `$.levels[2]` 表示 Lua 表的第 2 项。
+泛型入口与普通读取方法使用相同的语法和文件编码规则，校验完整输入后绑定第一个顶层值。
+
+- 支持标量、可空值类型、一维数组、`List<T>`、`Dictionary<TKey,TValue>` 和具有公共无参构造函数的类，可递归组合。类只绑定公共可写实例属性。属性名先精确匹配，再尝试忽略大小写的唯一匹配。未识别的字符串键会被忽略，缺失属性保留默认值。
+- `{}` 根据目标类型创建空集合或默认对象。带空洞的表应使用字典接收。连续表绑定到整数键字典时，下标从 1 开始。数字键不会转换为字符串键。
+- 显式 `nil` 只可赋给引用类型或可空值类型。数字转为整数时会检查小数部分和范围。字符串和布尔值不会自动转换为数字。
+- 语法有效但类型不匹配时抛出 `LuaDataBindingException`。例如将 `{levels={1,"bad"}}` 读成 `SceneConfig` 时，`Path` 为 `$.levels[2]`，`TargetType` 为 `Int32`，`ActualType` 为 `String`。原始值为 `nil` 时 `ActualType` 为 `null`。
+- 写出仍使用标量、列表和字典。直接序列化任意配置类暂未支持。
 
 ## 支持范围与来源
 

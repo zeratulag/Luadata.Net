@@ -1,6 +1,6 @@
 # Luadata.Net 产品需求文档
 
-**状态**　基础读写已实现，尚未完成计算器集成验收或公开发布。面向使用 C# 处理 Lua 数据的开发者。面向使用者的示例见 [README.md](../README.md)。
+**状态**　基础读写与泛型读取已实现，尚未完成计算器集成验收或公开发布。面向使用 C# 处理 Lua 数据的开发者。面向使用者的示例见 [README.md](../README.md)。
 
 ## 1. 产品目标与版本边界
 
@@ -9,13 +9,13 @@
 | 阶段 | 用户能完成的事 | 完成条件 |
 | --- | --- | --- |
 | 1.0 基础读写 | 像 Python `luadata` 一样在字符串、文件和原生数据之间转换，保留混合键与多值 | 第 6 节全部用例（含计算器替换验收）与第 8 节的包验证全部通过 |
-| 后续版本 · 强类型读取 | 像使用 JSON 库一样直接读成 `T`，无需手动拆字典 | 第 7 节的泛型用例通过，原有调用与返回类型保持兼容 |
+| 强类型读取（已实现） | 像使用 JSON 库一样直接读成 `T`，无需手动拆字典 | 第 7 节的泛型用例通过，原有调用与返回类型保持兼容 |
 
 首版只处理数据。排除执行 Lua、表达式求值、变量赋值、模块加载、保留注释的原位编辑、压缩与 Base64、数据库访问、特定业务模型、任意对象反射序列化。泛型读取不以支持任意对象写出为前提。
 
-## 2. 公开 API 草案
+## 2. 基础读写 API
 
-包名、程序集和命名空间拟用 `Luadata.Net`，公开静态类为 `LuaData`。以下为签名清单，按 C# 7.3 展示。`object` 和集合元素均可表示 `null`，键不可为空。`Encoding` 来自 `System.Text`。
+包名、程序集和命名空间使用 `Luadata.Net`，公开静态类为 `LuaData`。以下为签名清单，按 C# 7.3 展示。`object` 和集合元素均可表示 `null`，键不可为空。`Encoding` 来自 `System.Text`。
 
 ```csharp
 string Serialize(object value, string indent = null, int indentLevel = 0);
@@ -140,7 +140,7 @@ Python 1.0.5 可写出 `nil`，但读取单独的 `nil` 会失败。保留字键
 
 **验收记录。** 保存候选包版本、宿主提交号、样本编号、预期与实际结果、构建和性能记录。正常样本对比旧版，已知错误样本以人工核对的字段和上表为准。真实数据留在本地，公开回归集只使用合成或已获授权的脱敏样本。缺少实际集成结果时，本项标为未通过。
 
-## 7. 下一阶段 · 强类型反序列化
+## 7. 强类型反序列化
 
 目标是让调用者直接取得配置类或集合。沿用现有名称增加泛型重载，调用方无需先拿到 `object`，也无需安装 JSON 库。
 
@@ -149,7 +149,7 @@ T Deserialize<T>(string text);
 T Read<T>(string path, Encoding encoding = null);
 ```
 
-### 7.1 拟议绑定规则
+### 7.1 绑定规则
 
 - 单值语义、校验范围、文件编码和错误位置与非泛型入口一致。`Deserialize<object>` 与 `Deserialize` 等价。`T` 可以是标量、可空值类型、一维数组、`List<TItem>`、`Dictionary<TKey,TValue>` 或具有公共无参构造函数的普通类，允许递归组合。
 - 类绑定公共可写实例属性，跳过静态成员、索引器和只读属性。对字符串键先用 `Ordinal` 精确匹配，再用 `OrdinalIgnoreCase` 唯一匹配。歧义或多个键指向同一属性时报错。忽略未识别的字符串键，缺失属性保留构造后的默认值。禁止静默丢弃数字键。
@@ -173,7 +173,7 @@ T Read<T>(string path, Encoding encoding = null);
 ## 8. 开源与 NuGet 发布条件
 
 1. 采用独立 SDK 风格类库，首版仅打包 `netstandard2.0`，不引用宿主项目、WPF、Lua 虚拟机、Python 或第三方运行时包。目标选择参考 [Microsoft .NET Standard 兼容说明](https://learn.microsoft.com/en-us/dotnet/standard/net-standard)。
-2. 运行第 6 节全部测试，附上 A01 至 A06 的计算器集成记录。分别在 Windows 的 .NET Framework 4.8 / C# 7.3 消费项目和现代 .NET 消费项目中，从本地源安装同一份 Release 包。验证所有首版 README 示例、UTF-8 文件读写和异常类型。下一阶段的示例单独标记。
+2. 运行第 6 节全部测试，附上 A01 至 A06 的计算器集成记录。分别在 Windows 的 .NET Framework 4.8 / C# 7.3 消费项目和现代 .NET 消费项目中，从本地源安装同一份 Release 包。验证所有首版 README 示例、UTF-8 文件读写和异常类型。同时验证第 7 节的泛型读取示例。
 3. 按 [NuGet 包编写建议](https://learn.microsoft.com/en-us/nuget/create-packages/package-authoring-best-practices) 核对包 ID、版本、作者、描述、许可证、公开仓库地址、包内 README、程序集和 XML 文档。包内链接改用可访问的仓库地址，禁止包含私有数据、凭据或本地绝对路径。
-4. 发布前确认 `Luadata.Net` 的实际发布权限、仓库归属及本项目开源许可证。保留上游来源说明，核对引用材料的 [BSD-3-Clause 许可](https://github.com/leafvmaple/luadata/blob/master/LICENSE)。上游许可证不代表本项目已选定许可证。
+4. 发布前确认 `Luadata.Net` 的实际发布权限、仓库归属及本项目开源许可证。保留上游来源说明，核对引用材料的 [BSD-3-Clause 许可](https://github.com/leafvmaple/luadata/blob/master/LICENSE)。本项目使用 [BSD-3-Clause](../LICENSE)。
 5. 正式发布时更新 README 状态、可用版本和安装示例。发布后从公开源在干净项目安装验证。项目设计、生成本地包和对外发布分别记录结果。
